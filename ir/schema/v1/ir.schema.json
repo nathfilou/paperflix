@@ -3,10 +3,11 @@
   "$id": "https://paperflix.dev/ir/v1/schema.json",
   "title": "Paperflix IR v1",
   "type": "object",
-  "required": ["schema_version", "content"],
+  "required": ["schema_version"],
   "properties": {
     "schema_version": { "type": "integer", "const": 1 },
-    "content": { "type": "array", "items": { "$ref": "#/$defs/content" } }
+    "content": { "type": "array", "items": { "$ref": "#/$defs/content" } },
+    "recipes": { "type": "array", "items": { "$ref": "#/$defs/recipe" } }
   },
   "$defs": {
     "content": {
@@ -25,6 +26,27 @@
             "durability": { "type": "integer", "minimum": 1 }
           }
         }
+      }
+    },
+    "recipe": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "pattern": { "type": "array", "items": { "type": "string" } },
+        "key": { "type": "object" },
+        "ingredients": { "type": "array", "items": { "type": "string" } },
+        "ingredient": { "type": "string" },
+        "result": {
+          "type": "object",
+          "properties": {
+            "item": { "type": "string" },
+            "count": { "type": "integer" }
+          }
+        },
+        "experience": { "type": "number" },
+        "cookingtime": { "type": "integer" }
       }
     }
   }

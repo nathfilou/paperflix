@@ -11,9 +11,8 @@ public final class PaperflixPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
-        DataLoader.registerRecipes(this);
-        getLogger().info("Paperflix enabled: " + Registry.listItems().length + " items, " + Registry.listBlocks().length + " blocks");
+        int recipes = RecipeLoader.loadAll(this);
+        getLogger().info("Paperflix enabled: " + Registry.listItems().length + " items, " + Registry.listBlocks().length + " blocks, " + recipes + " recipes");
     }
 
     @Override
