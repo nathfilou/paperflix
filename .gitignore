@@ -4,3 +4,10 @@ out/
 *.class
 .idea/
 *.iml
+web/data/
+web/node_modules/
+external/
+tests/golden/**/gradlew
+tests/golden/**/gradlew.bat
+tests/golden/**/gradle/
+tests/golden/**/gradle.properties

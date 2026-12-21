@@ -13,27 +13,44 @@ public final class GeyserMappingBackend implements Backend {
 
     @Override
     public Map<String, String> generate(Ir ir) {
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put("geyser_mappings.json", render(ir));
+        return out;
+    }
+
+    private String render(Ir ir) {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
         sb.append("  \"format_version\": 1,\n");
         sb.append("  \"items\": [\n");
-        int i = 0;
-        for (ContentItem item : ir.content()) {
-            if (!ContentItem.TYPE_ITEM.equals(item.type())) continue;
-            if (i++ > 0) sb.append(",\n");
-            String display = item.displayName() == null ? item.id() : item.displayName();
-            sb.append("    {\n");
-            sb.append("      \"id\": \"").append(item.id()).append("\",\n");
-            sb.append("      \"custom_model_data\": ").append(CodeNames.customModelData(item.id())).append(",\n");
-            sb.append("      \"display_name\": \"").append(CodeNames.escapeJava(display)).append("\"\n");
-            sb.append("    }");
+        int itemCount = 0;
+        for (ContentItem c : ir.content()) {
+            if (!ContentItem.TYPE_ITEM.equals(c.type())) continue;
+            if (itemCount++ > 0) sb.append(",\n");
+            appendEntry(sb, c, "item");
         }
-        if (i > 0) sb.append("\n");
+        if (itemCount > 0) sb.append("\n");
+        sb.append("  ],\n");
+        sb.append("  \"blocks\": [\n");
+        int blockCount = 0;
+        for (ContentItem c : ir.content()) {
+            if (!ContentItem.TYPE_BLOCK.equals(c.type())) continue;
+            if (blockCount++ > 0) sb.append(",\n");
+            appendEntry(sb, c, "block");
+        }
+        if (blockCount > 0) sb.append("\n");
         sb.append("  ]\n");
         sb.append("}\n");
+        return sb.toString();
+    }
 
-        Map<String, String> out = new LinkedHashMap<>();
-        out.put("geyser_mappings.json", sb.toString());
-        return out;
+    private void appendEntry(StringBuilder sb, ContentItem c, String kind) {
+        String display = c.displayName() == null ? c.id() : c.displayName();
+        sb.append("    {\n");
+        sb.append("      \"kind\": \"").append(kind).append("\",\n");
+        sb.append("      \"id\": \"").append(c.id()).append("\",\n");
+        sb.append("      \"custom_model_data\": ").append(CodeNames.customModelData(c.id())).append(",\n");
+        sb.append("      \"display_name\": \"").append(CodeNames.escapeJava(display)).append("\"\n");
+        sb.append("    }");
     }
 }

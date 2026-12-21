@@ -1,0 +1,18 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':compiler:core')
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-tree:9.8'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.0'
+}
+
+application {
+    mainClass = 'dev.paperflix.analyzer.AnalyzerMain'
+}
+
+tasks.named('run') {
+    workingDir = rootProject.projectDir
+}

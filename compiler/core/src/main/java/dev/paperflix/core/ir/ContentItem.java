@@ -12,4 +12,6 @@ public record ContentItem(
         Map<String, Object> stats
 ) {
     public static final String TYPE_ITEM = "item";
+    public static final String TYPE_BLOCK = "block";
+    public static final String TYPE_ENTITY = "entity";
 }

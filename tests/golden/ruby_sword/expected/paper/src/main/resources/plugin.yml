@@ -1,0 +1,8 @@
+name: PaperflixPlugin
+version: '1.0.0'
+main: dev.paperflix.generated.PaperflixPlugin
+api-version: '1.21'
+commands:
+  pflix:
+    description: Paperflix commands
+    usage: /pflix <list|give> [id]

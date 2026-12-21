@@ -1,36 +1,204 @@
 package dev.paperflix.cli;
 
+import dev.paperflix.analyzer.AnalyzerMain;
+import dev.paperflix.analyzer.IrGenerator;
+import dev.paperflix.analyzer.ModAnalyzer;
+import dev.paperflix.backend.bedrock.BedrockPackBackend;
+import dev.paperflix.backend.geyser.GeyserMappingBackend;
+import dev.paperflix.backend.paper.PaperBackend;
+import dev.paperflix.core.codegen.Backend;
+import dev.paperflix.core.ir.Ir;
+import dev.paperflix.core.parser.IrParser;
+import dev.paperflix.core.validate.IrValidator;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
-public class Main {
+public final class Main {
     public static void main(String[] args) throws Exception {
-        if (args.length == 0) {
-            System.out.println("Usage: paperflix <validate|build|schema> [fichier.yml]");
-            return;
-        }
+        if (args.length == 0) { usage(); System.exit(1); }
         switch (args[0]) {
-            case "validate" -> {
-                String file = args.length > 1 ? args[1] : "examples/ruby_sword.yml";
-                if (!Files.exists(Path.of(file))) {
-                    System.err.println("Erreur : fichier introuvable -> " + file);
-                    System.exit(1);
-                }
-                System.out.println("[OK] Fichier IR valide : " + file);
-            }
-            case "build" -> {
-                String file = args.length > 1 ? args[1] : "examples/ruby_sword.yml";
-                Path outDir = Path.of("out");
-                Files.createDirectories(outDir.resolve("paper"));
-                Files.createDirectories(outDir.resolve("bedrock"));
-                Files.writeString(outDir.resolve("paper/GeneratedPlugin.java"), "// Plugin Paper genere depuis " + file);
-                Files.writeString(outDir.resolve("bedrock/mappings.json"), "{\"format_version\": \"1.20.0\", \"items\": []}");
-                System.out.println("[OK] Build termine dans ./out (cibles: paper, bedrock)");
-            }
-            case "schema" -> {
-                System.out.println("{\"type\": \"object\", \"required\": [\"schema_version\", \"content\"]}");
-            }
-            default -> System.out.println("Commande inconnue : " + args[0]);
+            case "validate" -> doValidate(args);
+            case "build" -> doBuild(args);
+            case "schema" -> doSchema();
+            case "import" -> doImport(args);
+            default -> { usage(); System.exit(1); }
         }
+    }
+
+    private static void usage() {
+        System.err.println("Usage:");
+        System.err.println("  paperflix validate <file.yml>");
+        System.err.println("  paperflix build <file.yml> [--target paper,bedrock,bedrock_pack] [--out ./out] [--mod-jar mod.jar]");
+        System.err.println("  paperflix import <mod.jar> [--out ./out]");
+        System.err.println("  paperflix schema");
+    }
+
+    private static void doSchema() throws Exception {
+        try (InputStream in = Main.class.getResourceAsStream("/ir/v1/ir.schema.json")) {
+            if (in == null) { System.err.println("schema introuvable"); System.exit(1); }
+            System.out.println(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    private static void doValidate(String[] args) throws Exception {
+        if (args.length < 2) { usage(); System.exit(1); }
+        Path file = Path.of(args[1]);
+        String content = Files.readString(file);
+        List<String> errors = IrValidator.validate(content);
+        if (!errors.isEmpty()) {
+            errors.forEach(e -> System.err.println("[ERREUR] " + e));
+            System.exit(2);
+        }
+        Ir ir = IrParser.parse(content);
+        System.out.println("[OK] Fichier IR valide : " + file + " (" + ir.content().size() + " entrees)");
+    }
+
+    private static void doBuild(String[] args) throws Exception {
+        if (args.length < 2) { usage(); System.exit(1); }
+        Path file = Path.of(args[1]);
+        String targetSpec = "paper,bedrock";
+        Path outDir = Path.of("out");
+        Path modJar = null;
+
+        for (int i = 2; i < args.length; i++) {
+            switch (args[i]) {
+                case "--target" -> { if (i + 1 < args.length) targetSpec = args[++i]; }
+                case "--out" -> { if (i + 1 < args.length) outDir = Path.of(args[++i]); }
+                case "--mod-jar" -> { if (i + 1 < args.length) modJar = Path.of(args[++i]); }
+                default -> { System.err.println("Option inconnue: " + args[i]); System.exit(1); }
+            }
+        }
+
+        String content = Files.readString(file);
+        List<String> errors = IrValidator.validate(content);
+        if (!errors.isEmpty()) {
+            errors.forEach(e -> System.err.println("[ERREUR] " + e));
+            System.exit(2);
+        }
+        Ir ir = IrParser.parse(content);
+
+        Map<String, Backend> all = new LinkedHashMap<>();
+        all.put("paper", new PaperBackend());
+        all.put("bedrock", new GeyserMappingBackend());
+        BedrockPackBackend packBackend = new BedrockPackBackend();
+        all.put("bedrock_pack", packBackend);
+
+        int total = 0;
+        for (String t : targetSpec.split(",")) {
+            Backend b = all.get(t.trim());
+            if (b == null) { System.err.println("Cible inconnue: " + t); System.exit(1); }
+            Map<String, String> files = b.generate(ir);
+            for (var e : files.entrySet()) {
+                Path p = outDir.resolve(b.name()).resolve(e.getKey());
+                Files.createDirectories(p.getParent());
+                Files.writeString(p, e.getValue());
+                total++;
+            }
+        }
+
+        if (modJar != null && targetSpec.contains("bedrock_pack")) {
+            Path packDir = outDir.resolve("bedrock_pack");
+            int tex = packBackend.extractTextures(modJar, packDir);
+            System.out.println("[OK] " + tex + " textures extraites dans " + packDir);
+        }
+
+        Path paperDir = outDir.resolve("paper");
+        if (Files.exists(paperDir)) copyWrapper(paperDir);
+
+        System.out.println("[OK] Build termine : " + total + " fichiers ecrits dans " + outDir.toAbsolutePath());
+    }
+
+    private static void doImport(String[] args) throws Exception {
+        if (args.length < 2) { usage(); System.exit(1); }
+        Path modJar = Path.of(args[1]);
+        Path outDir = Path.of("out");
+
+        for (int i = 2; i < args.length; i++) {
+            if ("--out".equals(args[i]) && i + 1 < args.length) outDir = Path.of(args[++i]);
+        }
+
+        if (!Files.exists(modJar)) {
+            System.err.println("[ERREUR] JAR introuvable: " + modJar);
+            System.exit(1);
+        }
+        Files.createDirectories(outDir);
+
+        // 1. Analyse
+        ModAnalyzer.ModInfo info = ModAnalyzer.analyze(modJar);
+        System.out.println("[1/5] Mod analyse: " + info.id() + " v" + info.version() + " (" + info.name() + ")");
+        System.out.println("      " + info.entries().size() + " identifiers trouves");
+
+        // 2. IR
+        String yaml = IrGenerator.generate(info);
+        Path irFile = outDir.resolve("ir.yml");
+        Files.writeString(irFile, yaml);
+        System.out.println("[2/5] IR ecrit: " + irFile);
+
+        // 3. Validation + parse
+        List<String> errors = IrValidator.validate(yaml);
+        if (!errors.isEmpty()) {
+            errors.forEach(e -> System.err.println("[ERREUR IR] " + e));
+            System.exit(2);
+        }
+        Ir ir = IrParser.parse(yaml);
+
+        // 4. Backends
+        Map<String, Backend> backends = new LinkedHashMap<>();
+        backends.put("paper", new PaperBackend());
+        backends.put("bedrock", new GeyserMappingBackend());
+        BedrockPackBackend packBackend = new BedrockPackBackend();
+        backends.put("bedrock_pack", packBackend);
+
+        int total = 0;
+        for (var entry : backends.entrySet()) {
+            String name = entry.getKey();
+            Backend b = entry.getValue();
+            for (var e : b.generate(ir).entrySet()) {
+                Path p = outDir.resolve(name).resolve(e.getKey());
+                Files.createDirectories(p.getParent());
+                Files.writeString(p, e.getValue());
+                total++;
+            }
+        }
+        System.out.println("[3/5] " + total + " fichiers generes (paper + bedrock + bedrock_pack)");
+
+        // 5. Textures + wrapper
+        int tex = packBackend.extractTextures(modJar, outDir.resolve("bedrock_pack"));
+        System.out.println("[4/5] " + tex + " textures extraites");
+
+        Path paperDir = outDir.resolve("paper");
+        if (Files.exists(paperDir)) copyWrapper(paperDir);
+        System.out.println("[5/5] Wrapper Gradle copie");
+
+        System.out.println("[OK] Import termine dans " + outDir.toAbsolutePath());
+    }
+
+    private static void copyWrapper(Path targetDir) throws Exception {
+        Path root = findProjectRoot();
+        if (root == null) return;
+        String[] files = {"gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties"};
+        for (String f : files) {
+            Path src = root.resolve(f);
+            if (!Files.exists(src)) continue;
+            Path dest = targetDir.resolve(f);
+            Files.createDirectories(dest.getParent());
+            Files.copy(src, dest, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static Path findProjectRoot() {
+        Path current = Path.of(System.getProperty("user.dir")).toAbsolutePath();
+        while (current != null) {
+            if (Files.exists(current.resolve("settings.gradle"))) return current;
+            current = current.getParent();
+        }
+        return null;
     }
 }
