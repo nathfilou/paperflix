@@ -8,6 +8,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 public final class RubySword {
     public static final String ID = "mymod:ruby_sword";
     public static final int CUSTOM_MODEL_DATA = 3748;
+    public static final Material MATERIAL_FOR_RECIPE = Material.DIAMOND_SWORD;
 
     private RubySword() {}
 

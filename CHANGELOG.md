@@ -1,10 +1,30 @@
 # Changelog
 
-Toutes les modifications notables sont documentées ici.
-Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
-ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
+## [0.1.3] - 2026-12-21
 
-## [Unreleased]
+### Ajoute
+- Type `recipe` dans l'IR : shaped, shapeless, smelting, blasting, smoking, campfire, stonecutting
+- `IrGenerator` : traduction des recettes Fabric (1.21+ et legacy) vers l'IR
+- `RecipeLoader` genere dans le plugin Paper : enregistre les recettes via `Bukkit.addRecipe()`
+- Table `CUSTOM_TO_VANILLA` pour resoudre les ingredients custom vers un `Material`
+- Table de tags etendue dans `choiceFor` : planks, logs, coals, ingots (iron/copper/gold/netherite), foods (cooked/raw, meat/fish/egg), drinks (milk/water/honey), buckets, eggs, seeds
+- Resolution des tags `#<modid>:xxx` via les fichiers de tag du mod
+- Heuristique `#c:<path>` : cherche l'item `<modid>:<last>` dans les items du mod
+- Commande `analyzer` log `recipes`, `loot_tables`, `tags` counts
+
+### Modifie
+- `ModAnalyzer` : extrait `data/<ns>/recipe/*.json`, `loot_table/*.json`, `tags/*.json`
+- `IrGenerator` : gere `result.id` (1.21+) en plus de `result.item` (legacy)
+- `IrGenerator` : cles YAML quotees (evite que `#` devienne commentaire)
+- `IrGenerator` : skip les recettes shaped avec `key` vide
+- `PaperBackend` : `MATERIAL_FOR_RECIPE` expose sur chaque item/bloc
+- `PaperBackend` : `saveDefaultConfig()` retire (pas de config.yml genere)
+- `PaperBackend` : variables `ch_0`, `ch_1`, ... au lieu de `ch_#` (caracteres illegaux Java)
+- `PaperBackend` : `escapeChar()` pour les cles a caractere special
+- `PaperBackend` : `CodeNames.escapeJava` utilise partout (robustesse)
+
+### Note
+- Test serveur Paper 26.4.1 : `/pflix list`, `/pflix give`, recettes enregistrees en jeu
 
 ## [0.1.2] - 2026-12-21
 
@@ -37,7 +57,7 @@ ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `Main.java` : `--out` réellement pris en compte, message de fin correct (n'était plus codé en dur sur `./out`)
 - Encodage UTF-8 forcé sur `javac` (plus de mojibake dans les logs)
 
-## [0.1.0] - 2026-12-19
+## [0.1.0] - 2026-12-21
 
 ### Ajouté
 - IR v1 pour les items (schema JSON + validation)

@@ -26,6 +26,9 @@ public final class AnalyzerMain {
         long itemCount = info.entries().stream().filter(e -> "item".equals(e.type())).count();
         long entityCount = info.entries().stream().filter(e -> "entity".equals(e.type())).count();
         System.out.println("  blocks: " + blockCount + ", items: " + itemCount + ", entities: " + entityCount);
+        System.out.println("  recipes: " + info.recipes().size());
+        System.out.println("  loot_tables: " + info.lootTables().size());
+        System.out.println("  tags: " + info.tags().size());
 
         if (irOut != null) {
             String yaml = IrGenerator.generate(info);
