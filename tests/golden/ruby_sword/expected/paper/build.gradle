@@ -14,7 +14,6 @@ repositories {
 }
 
 dependencies {
-    // Ajuster pour 26.4 si besoin (26.4-R0.1-SNAPSHOT)
     compileOnly 'io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT'
 }
 

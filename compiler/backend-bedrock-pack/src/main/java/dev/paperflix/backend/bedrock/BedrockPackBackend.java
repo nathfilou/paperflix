@@ -53,21 +53,22 @@ public final class BedrockPackBackend implements Backend {
         terrainTexture.set("texture_data", terrainData);
 
         try {
-            out.put("textures/item_texture.json", mapper.writerWithDefaultPrettyPrinter().writeValueAsString(itemTexture));
-            out.put("textures/terrain_texture.json", mapper.writerWithDefaultPrettyPrinter().writeValueAsString(terrainTexture));
-            out.put("manifest.json", renderManifest());
+            out.put("resource_pack/textures/item_texture.json", mapper.writerWithDefaultPrettyPrinter().writeValueAsString(itemTexture));
+            out.put("resource_pack/textures/terrain_texture.json", mapper.writerWithDefaultPrettyPrinter().writeValueAsString(terrainTexture));
+            out.put("resource_pack/manifest.json", renderResourceManifest());
+            out.put("behavior_pack/manifest.json", renderBehaviorManifest());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
         return out;
     }
 
-    private String renderManifest() {
+    private String renderResourceManifest() {
         return "{\n"
             + "  \"format_version\": 2,\n"
             + "  \"header\": {\n"
             + "    \"description\": \"Paperflix generated Bedrock resource pack\",\n"
-            + "    \"name\": \"Paperflix Pack\",\n"
+            + "    \"name\": \"Paperflix Resource Pack\",\n"
             + "    \"uuid\": \"00000000-0000-0000-0000-000000000000\",\n"
             + "    \"version\": [1, 0, 0],\n"
             + "    \"min_engine_version\": [1, 21, 0]\n"
@@ -76,6 +77,32 @@ public final class BedrockPackBackend implements Backend {
             + "    {\n"
             + "      \"type\": \"resources\",\n"
             + "      \"uuid\": \"11111111-1111-1111-1111-111111111111\",\n"
+            + "      \"version\": [1, 0, 0]\n"
+            + "    }\n"
+            + "  ]\n"
+            + "}\n";
+    }
+
+    private String renderBehaviorManifest() {
+        return "{\n"
+            + "  \"format_version\": 2,\n"
+            + "  \"header\": {\n"
+            + "    \"description\": \"Paperflix generated Bedrock behavior pack\",\n"
+            + "    \"name\": \"Paperflix Behavior Pack\",\n"
+            + "    \"uuid\": \"22222222-2222-2222-2222-222222222222\",\n"
+            + "    \"version\": [1, 0, 0],\n"
+            + "    \"min_engine_version\": [1, 21, 0]\n"
+            + "  },\n"
+            + "  \"modules\": [\n"
+            + "    {\n"
+            + "      \"type\": \"data\",\n"
+            + "      \"uuid\": \"33333333-3333-3333-3333-333333333333\",\n"
+            + "      \"version\": [1, 0, 0]\n"
+            + "    }\n"
+            + "  ],\n"
+            + "  \"dependencies\": [\n"
+            + "    {\n"
+            + "      \"uuid\": \"00000000-0000-0000-0000-000000000000\",\n"
             + "      \"version\": [1, 0, 0]\n"
             + "    }\n"
             + "  ]\n"
@@ -94,14 +121,41 @@ public final class BedrockPackBackend implements Backend {
                 boolean isBlock = name.contains("/textures/block/");
                 if (!isItem && !isBlock) continue;
 
-                // Extrait le namespace depuis assets/<ns>/textures/...
                 String[] parts = name.split("/");
                 if (parts.length < 5) continue;
                 String ns = parts[1];
                 String fileName = parts[parts.length - 1];
                 String targetName = ns + "_" + fileName;
 
-                Path target = packDir.resolve(isItem ? "textures/items" : "textures/blocks").resolve(targetName);
+                Path target = packDir.resolve("resource_pack").resolve(isItem ? "textures/items" : "textures/blocks").resolve(targetName);
+                Files.createDirectories(target.getParent());
+                try (InputStream in = zf.getInputStream(e)) {
+                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                copied++;
+            }
+        }
+        return copied;
+    }
+
+    public int extractRecipes(Path modJar, Path packDir) throws IOException {
+        int copied = 0;
+        try (ZipFile zf = new ZipFile(modJar.toFile())) {
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                String name = e.getName();
+                if (!name.endsWith(".json")) continue;
+                if (!name.contains("/recipe/") && !name.contains("/recipes/")) continue;
+                if (!name.startsWith("data/")) continue;
+
+                String[] parts = name.split("/");
+                if (parts.length < 4) continue;
+                String ns = parts[1];
+                String fileName = parts[parts.length - 1];
+                String targetName = ns + "_" + fileName;
+
+                Path target = packDir.resolve("behavior_pack").resolve("recipes").resolve(targetName);
                 Files.createDirectories(target.getParent());
                 try (InputStream in = zf.getInputStream(e)) {
                     Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);

@@ -1,6 +1,5 @@
 package dev.paperflix.cli;
 
-import dev.paperflix.analyzer.AnalyzerMain;
 import dev.paperflix.analyzer.IrGenerator;
 import dev.paperflix.analyzer.ModAnalyzer;
 import dev.paperflix.backend.bedrock.BedrockPackBackend;
@@ -107,6 +106,8 @@ public final class Main {
             Path packDir = outDir.resolve("bedrock_pack");
             int tex = packBackend.extractTextures(modJar, packDir);
             System.out.println("[OK] " + tex + " textures extraites dans " + packDir);
+            int rec = packBackend.extractRecipes(modJar, packDir);
+            System.out.println("[OK] " + rec + " recettes extraites dans " + packDir.resolve("behavior_pack/recipes"));
         }
 
         Path paperDir = outDir.resolve("paper");
@@ -130,18 +131,15 @@ public final class Main {
         }
         Files.createDirectories(outDir);
 
-        // 1. Analyse
         ModAnalyzer.ModInfo info = ModAnalyzer.analyze(modJar);
         System.out.println("[1/5] Mod analyse: " + info.id() + " v" + info.version() + " (" + info.name() + ")");
         System.out.println("      " + info.entries().size() + " identifiers trouves");
 
-        // 2. IR
         String yaml = IrGenerator.generate(info);
         Path irFile = outDir.resolve("ir.yml");
         Files.writeString(irFile, yaml);
         System.out.println("[2/5] IR ecrit: " + irFile);
 
-        // 3. Validation + parse
         List<String> errors = IrValidator.validate(yaml);
         if (!errors.isEmpty()) {
             errors.forEach(e -> System.err.println("[ERREUR IR] " + e));
@@ -149,7 +147,6 @@ public final class Main {
         }
         Ir ir = IrParser.parse(yaml);
 
-        // 4. Backends
         Map<String, Backend> backends = new LinkedHashMap<>();
         backends.put("paper", new PaperBackend());
         backends.put("bedrock", new GeyserMappingBackend());
@@ -169,9 +166,12 @@ public final class Main {
         }
         System.out.println("[3/5] " + total + " fichiers generes (paper + bedrock + bedrock_pack)");
 
-        // 5. Textures + wrapper
-        int tex = packBackend.extractTextures(modJar, outDir.resolve("bedrock_pack"));
+        Path packDir = outDir.resolve("bedrock_pack");
+        int tex = packBackend.extractTextures(modJar, packDir);
         System.out.println("[4/5] " + tex + " textures extraites");
+
+        int rec = packBackend.extractRecipes(modJar, packDir);
+        System.out.println("[4b/5] " + rec + " recettes extraites");
 
         Path paperDir = outDir.resolve("paper");
         if (Files.exists(paperDir)) copyWrapper(paperDir);

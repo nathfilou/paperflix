@@ -14,7 +14,10 @@ import java.util.zip.ZipFile;
 public final class ModAnalyzer {
 
     public record FoundEntry(String type, String namespace, String path, String displayName) {}
-    public record ModInfo(String id, String name, String version, int registerCount, List<FoundEntry> entries) {}
+    public record RawFile(String name, String content) {}
+    public record ModInfo(String id, String name, String version, int registerCount,
+                          List<FoundEntry> entries, List<RawFile> recipes,
+                          List<RawFile> lootTables, List<RawFile> tags) {}
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -82,7 +85,32 @@ public final class ModAnalyzer {
                 entries.add(new FoundEntry("entity", sp[0], sp[1], e.getValue()));
             }
 
-            return new ModInfo(modId, modName, modVersion, registerCount, entries);
+            // Recettes, loot tables, tags
+            List<RawFile> recipes = new ArrayList<>();
+            List<RawFile> lootTables = new ArrayList<>();
+            List<RawFile> tags = new ArrayList<>();
+
+            Enumeration<? extends ZipEntry> data = zf.entries();
+            while (data.hasMoreElements()) {
+                ZipEntry e = data.nextElement();
+                String name = e.getName();
+                if (!name.startsWith("data/" + modId + "/")) continue;
+                if (!name.endsWith(".json")) continue;
+
+                String rel = name.substring(("data/" + modId + "/").length());
+                String content = new String(zf.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+
+                if (rel.startsWith("recipe/") || rel.startsWith("recipes/")) {
+                    recipes.add(new RawFile(rel, content));
+                } else if (rel.startsWith("loot_table/") || rel.startsWith("loot_tables/")) {
+                    lootTables.add(new RawFile(rel, content));
+                } else if (rel.startsWith("tags/")) {
+                    tags.add(new RawFile(rel, content));
+                }
+            }
+
+            return new ModInfo(modId, modName, modVersion, registerCount,
+                entries, recipes, lootTables, tags);
         }
     }
 
