@@ -1,0 +1,10 @@
+schema_version: 1
+content:
+  - type: item
+    id: mymod:ruby_sword
+    display_name: "Épée de rubis"
+    texture: assets/ruby_sword.png
+    material: diamond_sword
+    stats:
+      damage: 9
+      durability: 1500

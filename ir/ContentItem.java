@@ -1,0 +1,14 @@
+package dev.paperflix.core.ir;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.Map;
+
+public record ContentItem(
+        String type,
+        String id,
+        @JsonProperty("display_name") String displayName,
+        String texture,
+        Map<String, Object> stats
+) {
+    public static final String TYPE_ITEM = "item";
+}

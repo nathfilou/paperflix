@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paperflix.dev/ir/v1/schema.json",
+  "title": "Paperflix IR v1",
+  "type": "object",
+  "required": ["schema_version", "content"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "content": { "type": "array", "items": { "$ref": "#/$defs/content" } }
+  },
+  "$defs": {
+    "content": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "type": "string", "enum": ["item"] },
+        "id": { "type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_.-]+$" },
+        "display_name": { "type": "string" },
+        "texture": { "type": "string" },
+        "material": { "type": "string" },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "damage": { "type": "integer", "minimum": 0 },
+            "durability": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    }
+  }
+}

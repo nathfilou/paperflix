@@ -1,0 +1,5 @@
+rootProject.name = 'paperflix'
+include 'compiler:core'
+include 'compiler:backend-paper-java'
+include 'compiler:backend-geyser-mapping'
+include 'cli'
