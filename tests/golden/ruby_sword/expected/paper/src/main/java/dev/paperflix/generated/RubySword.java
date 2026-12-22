@@ -2,6 +2,7 @@ package dev.paperflix.generated;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -16,7 +17,8 @@ public final class RubySword {
         ItemStack item = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("\u00c9p\u00e9e de rubis"));
-        meta.setCustomModelData(CUSTOM_MODEL_DATA);
+        try { NamespacedKey mk = NamespacedKey.fromString("paperflix:mymod_ruby_sword"); if (mk != null) meta.setItemModel(mk); } catch (Throwable t) { }
+        try { meta.setCustomModelData(CUSTOM_MODEL_DATA); } catch (Throwable t) { }
         meta.setMaxDamage(1500);
         item.setItemMeta(meta);
         return item;

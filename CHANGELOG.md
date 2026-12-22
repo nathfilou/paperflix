@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.4] - 2026-12-22
+
+### Ajouté
+- Module `backend-java-pack` : génère un resource pack Java complet
+- `JavaPackBackend` : définit les `item_model` (1.21.4+) pour items ET blocs
+- Extraction des textures `assets/<ns>/textures/item/*.png` et `/textures/block/*.png`
+- Fallback de textures pour les blocs multi-faces (`_front`, `_top`, `_side`, etc.)
+- `pack.zip` embarqué dans le JAR du plugin Paper
+- `PaperflixPlugin` : extrait `pack.zip` systématiquement (plus de cache figé),
+  copie dans `ResourcePackManager/mixer/`, et lance `rspm reload`
+- Intégration automatique avec ResourcePackManager (same-port hosting)
+- Heuristique `setItemModel` + fallback `setCustomModelData` (try/catch)
+
+### Modifié
+- `JavaPackBackend.extractTextures()` prend désormais l'IR en paramètre
+- `Main.doImport()` et `doBuild()` : zip `java_pack/` → `paper/src/main/resources/pack.zip`
+- Cible `java_pack` ajoutée à `--target` (et incluse par défaut dans `import`)
+
+### Corrigé
+- Les blocs apparaissaient en magenta/noir car seuls les items avaient un `item_model`
+- Le pack n'était pas ré-extrait au redémarrage (cache figé dans `plugins/PaperflixPlugin/pack.zip`)
+
+### Validé
+- Test serveur Paper 26.4.1 + ResourcePackManager 2.4.19
+- Farmer's Delight : 95 items + 137 blocs, textures correctes en jeu via same-port hosting
+
 ## [0.1.3] - 2026-12-21
 
 ### Ajoute

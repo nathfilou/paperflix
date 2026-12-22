@@ -9,6 +9,7 @@ dependencies {
     implementation project(':compiler:backend-paper-java')
     implementation project(':compiler:backend-geyser-mapping')
     implementation project(':compiler:backend-bedrock-pack')
+    implementation project(':compiler:backend-java-pack')
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
