@@ -4,7 +4,9 @@ Un "MCreator pour Paper + Geyser" : une IR déclarative (langage universel)
 qui compile vers du code Java Paper et des mappings Bedrock, avec le
 support multi-versions en ligne de mire.
 
-## État actuel (v0.1.0)
+Le README.md va bientôt être mis à jour
+
+## État actuel (v0.1.4)
 
 - `validate` : valide un fichier IR contre le schéma JSON
 - `build`    : génère du Java Paper et des mappings Geyser depuis l'IR
@@ -17,7 +19,7 @@ support multi-versions en ligne de mire.
 
 ## Installation
 
-    git clone https://github.com/<ton-user>/paperflix.git
+    git clone https://github.com/nathfilou/paperflix.git
     cd paperflix
 
 ## Utilisation
