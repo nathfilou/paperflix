@@ -1,0 +1,6 @@
+items:
+  mymod:ruby_sword:
+    material: diamond_sword
+    data:
+      item_name: "\u00c9p\u00e9e de rubis"
+    texture: mymod:item/ruby_sword

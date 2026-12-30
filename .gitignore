@@ -11,3 +11,6 @@ tests/golden/**/gradlew
 tests/golden/**/gradlew.bat
 tests/golden/**/gradle/
 tests/golden/**/gradle.properties
+
+# Bundled jars (RPEngine, etc.) - GPL-3.0, source sur github
+libs/*.jar

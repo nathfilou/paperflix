@@ -2,8 +2,8 @@ name: PaperflixPlugin
 version: '1.0.0'
 main: dev.paperflix.generated.PaperflixPlugin
 api-version: '1.21'
-softdepend: [ResourcePackManager]
+softdepend: [CraftEngine]
 commands:
   pflix:
     description: Paperflix commands
-    usage: /pflix <list|give> [id]
+    usage: /pflix <list|give|place> [id]

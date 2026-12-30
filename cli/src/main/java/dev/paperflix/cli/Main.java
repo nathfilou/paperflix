@@ -101,9 +101,11 @@ public final class Main {
         if (modJar != null && targetSpec.contains("bedrock_pack")) {
             Path packDir = outDir.resolve("bedrock_pack");
             int tex = packBackend.extractTextures(modJar, packDir);
-            System.out.println("[OK] " + tex + " textures extraites dans " + packDir);
+            System.out.println("[OK] " + tex + " textures bedrock extraites");
             int rec = packBackend.extractRecipes(modJar, packDir);
-            System.out.println("[OK] " + rec + " recettes extraites dans " + packDir.resolve("behavior_pack/recipes"));
+            System.out.println("[OK] " + rec + " recettes bedrock extraites");
+            int loot = packBackend.extractLootTables(modJar, packDir);
+            System.out.println("[OK] " + loot + " loot tables bedrock extraites");
         }
         if (targetSpec.contains("java_pack")) {
             if (modJar != null) {
@@ -121,7 +123,7 @@ public final class Main {
             }
         }
         Path paperDir = outDir.resolve("paper");
-        if (Files.exists(paperDir)) copyWrapper(paperDir);
+        if (Files.exists(paperDir)) { copyWrapper(paperDir); copyRpEngine(paperDir); }
         System.out.println("[OK] Build termine : " + total + " fichiers ecrits dans " + outDir.toAbsolutePath());
     }
 
@@ -150,13 +152,29 @@ public final class Main {
 
         BedrockPackBackend packBackend = new BedrockPackBackend();
         JavaPackBackend javaPackBackend = new JavaPackBackend();
+        PaperBackend paperBackend = new PaperBackend();
+
+        Path paperRes = outDir.resolve("paper/src/main/resources");
+        Files.createDirectories(paperRes);
+        Path rpContentDir = paperRes.resolve("rpengine_content");
+        Map<String, String> resolvedBlockModels = javaPackBackend.resolveBlockDefaultModels(modJar);
+        java.util.Set<String> nonCubeBlockModels = javaPackBackend.detectNonCubeBlockModels(modJar);
+        java.util.Set<String> itemModels3d = javaPackBackend.extractRpEngineItemModels(modJar, rpContentDir);
+        int ritex = javaPackBackend.extractRpEngineItemTextures(modJar, rpContentDir);
+        System.out.println("[2b/5] " + resolvedBlockModels.size() + " blockstates resolus (" + nonCubeBlockModels.size() + " non-cubes), " + itemModels3d.size() + " modeles item custom/handheld, " + ritex + " textures item CraftEngine");
+
+        int total = 0;
+        for (var e : paperBackend.generate(ir, resolvedBlockModels, itemModels3d, nonCubeBlockModels).entrySet()) {
+            Path p = outDir.resolve("paper").resolve(e.getKey());
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, e.getValue());
+            total++;
+        }
         Map<String, Backend> backends = new LinkedHashMap<>();
-        backends.put("paper", new PaperBackend());
         backends.put("bedrock", new GeyserMappingBackend());
         backends.put("bedrock_pack", packBackend);
         backends.put("java_pack", javaPackBackend);
 
-        int total = 0;
         for (var entry : backends.entrySet()) {
             for (var e : entry.getValue().generate(ir).entrySet()) {
                 Path p = outDir.resolve(entry.getKey()).resolve(e.getKey());
@@ -172,18 +190,32 @@ public final class Main {
         System.out.println("[4/5] " + tex + " textures bedrock extraites");
         int rec = packBackend.extractRecipes(modJar, packDir);
         System.out.println("[4b/5] " + rec + " recettes bedrock extraites");
+        int loot = packBackend.extractLootTables(modJar, packDir);
+        System.out.println("[4b2/5] " + loot + " loot tables bedrock extraites");
         Path javaDir = outDir.resolve("java_pack");
         int jtex = javaPackBackend.extractTextures(modJar, javaDir, ir);
         System.out.println("[4c/5] " + jtex + " textures Java extraites");
 
-        Path paperRes = outDir.resolve("paper/src/main/resources");
-        Files.createDirectories(paperRes);
+        int rtex = javaPackBackend.extractRpEngineBlockTextures(modJar, rpContentDir);
+        int rmod = javaPackBackend.extractRpEngineBlockModels(modJar, rpContentDir);
+        System.out.println("[4c2b/5] " + rmod + " modeles bloc CraftEngine copies");
+        System.out.println("[4c2/5] " + rtex + " textures bloc RPEngine extraites");
+        try (var stream = Files.walk(paperRes.resolve("rpengine_content"))) {
+            java.util.List<Path> manifestFiles = stream.filter(Files::isRegularFile).sorted().toList();
+            StringBuilder manifestSb = new StringBuilder();
+            for (Path p : manifestFiles) {
+                String rel = paperRes.resolve("rpengine_content").relativize(p).toString().replace('\\', '/');
+                manifestSb.append(rel).append("\n");
+            }
+            Files.writeString(paperRes.resolve("_rpengine_manifest.txt"), manifestSb.toString());
+            System.out.println("[4c3/5] Manifest RPEngine genere (" + manifestFiles.size() + " fichiers)");
+        }
         Path packZip = paperRes.resolve("pack.zip");
         zipDirectory(javaDir, packZip);
-        System.out.println("[4d/5] pack.zip embarque dans le plugin Paper (" + packZip.getFileName() + ")");
+        System.out.println("[4d/5] pack.zip embarque dans le plugin Paper");
 
         Path paperDir = outDir.resolve("paper");
-        if (Files.exists(paperDir)) copyWrapper(paperDir);
+        if (Files.exists(paperDir)) { copyWrapper(paperDir); copyRpEngine(paperDir); }
         System.out.println("[5/5] Wrapper Gradle copie");
         System.out.println("[OK] Import termine dans " + outDir.toAbsolutePath());
     }
@@ -215,6 +247,27 @@ public final class Main {
             Path dest = targetDir.resolve(f);
             Files.createDirectories(dest.getParent());
             Files.copy(src, dest, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void copyRpEngine(Path paperDir) {
+        try {
+            Path root = findProjectRoot();
+            if (root == null) return;
+            Path rpeJar = root.resolve("libs/RPEngine.jar");
+            if (!Files.exists(rpeJar)) {
+                System.out.println("[INFO] libs/RPEngine.jar introuvable, skip");
+                return;
+            }
+            Path libs = paperDir.resolve("libs");
+            Files.createDirectories(libs);
+            Files.copy(rpeJar, libs.resolve("RPEngine.jar"), StandardCopyOption.REPLACE_EXISTING);
+            Path res = paperDir.resolve("src/main/resources");
+            Files.createDirectories(res);
+            Files.copy(rpeJar, res.resolve("RPEngine.jar"), StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("[OK] RPEngine.jar copie dans paper/libs/ + resources/");
+        } catch (Exception e) {
+            System.out.println("[WARN] Copie RPEngine echouee: " + e.getMessage());
         }
     }
 

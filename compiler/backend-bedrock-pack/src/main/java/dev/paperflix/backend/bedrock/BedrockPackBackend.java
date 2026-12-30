@@ -57,9 +57,7 @@ public final class BedrockPackBackend implements Backend {
             out.put("resource_pack/textures/terrain_texture.json", mapper.writerWithDefaultPrettyPrinter().writeValueAsString(terrainTexture));
             out.put("resource_pack/manifest.json", renderResourceManifest());
             out.put("behavior_pack/manifest.json", renderBehaviorManifest());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        } catch (Exception e) { throw new RuntimeException(e); }
         return out;
     }
 
@@ -120,13 +118,11 @@ public final class BedrockPackBackend implements Backend {
                 boolean isItem = name.contains("/textures/item/");
                 boolean isBlock = name.contains("/textures/block/");
                 if (!isItem && !isBlock) continue;
-
                 String[] parts = name.split("/");
                 if (parts.length < 5) continue;
                 String ns = parts[1];
                 String fileName = parts[parts.length - 1];
                 String targetName = ns + "_" + fileName;
-
                 Path target = packDir.resolve("resource_pack").resolve(isItem ? "textures/items" : "textures/blocks").resolve(targetName);
                 Files.createDirectories(target.getParent());
                 try (InputStream in = zf.getInputStream(e)) {
@@ -148,14 +144,38 @@ public final class BedrockPackBackend implements Backend {
                 if (!name.endsWith(".json")) continue;
                 if (!name.contains("/recipe/") && !name.contains("/recipes/")) continue;
                 if (!name.startsWith("data/")) continue;
-
                 String[] parts = name.split("/");
                 if (parts.length < 4) continue;
                 String ns = parts[1];
                 String fileName = parts[parts.length - 1];
                 String targetName = ns + "_" + fileName;
-
                 Path target = packDir.resolve("behavior_pack").resolve("recipes").resolve(targetName);
+                Files.createDirectories(target.getParent());
+                try (InputStream in = zf.getInputStream(e)) {
+                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                copied++;
+            }
+        }
+        return copied;
+    }
+
+    public int extractLootTables(Path modJar, Path packDir) throws IOException {
+        int copied = 0;
+        try (ZipFile zf = new ZipFile(modJar.toFile())) {
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                String name = e.getName();
+                if (!name.endsWith(".json")) continue;
+                if (!name.contains("/loot_table/") && !name.contains("/loot_tables/")) continue;
+                if (!name.startsWith("data/")) continue;
+                String[] parts = name.split("/");
+                if (parts.length < 4) continue;
+                String ns = parts[1];
+                String fileName = parts[parts.length - 1];
+                String targetName = ns + "_" + fileName;
+                Path target = packDir.resolve("behavior_pack").resolve("loot_tables/blocks").resolve(targetName);
                 Files.createDirectories(target.getParent());
                 try (InputStream in = zf.getInputStream(e)) {
                     Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
